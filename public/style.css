@@ -84,16 +84,12 @@ header p {
     background-color: var(--google-btn-bg);
     color: var(--google-btn-text);
     font-size: 0.9rem;
-    /* Smaller font */
     padding: 10px 20px;
-    /* Smaller padding */
     gap: 8px;
-    /* Smaller gap */
 }
 
 .btn-google img {
     width: 18px;
-    /* Smaller icon */
     height: 18px;
 }
 
@@ -114,7 +110,6 @@ select {
     transition: all 0.2s;
     cursor: pointer;
     appearance: none;
-    /* Custom arrow usually needed, but simple for now */
 }
 
 select:focus {
@@ -122,7 +117,6 @@ select:focus {
     background-color: rgba(0, 0, 0, 0.3);
 }
 
-/* Add a custom arrow indicator for select if desired, or keep simple */
 .input-group {
     position: relative;
 }
@@ -224,7 +218,6 @@ pre {
     padding: 0 12px;
 }
 
-/* Tabs */
 .tabs {
     display: flex;
     background-color: rgba(0, 0, 0, 0.2);
@@ -252,7 +245,6 @@ pre {
     box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
 }
 
-/* Forms */
 .auth-view {
     animation: fadeIn 0.3s ease;
 }

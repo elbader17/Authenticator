@@ -17,12 +17,10 @@ import (
 )
 
 func main() {
-	// Load .env file
 	if err := godotenv.Load(); err != nil {
 		log.Println("No .env file found")
 	}
 
-	// Initialize Firebase
 	ctx := context.Background()
 	opt := option.WithCredentialsFile("serviceAccountKey.json")
 	app, err := firebase.NewApp(ctx, nil, opt)
@@ -41,22 +39,16 @@ func main() {
 	}
 	defer firestoreClient.Close()
 
-	// Initialize Fiber
 	fiberApp := fiber.New()
 
-	// CORS
 	fiberApp.Use(cors.New())
 
-	// Serve Static Files (Frontend)
 	fiberApp.Static("/", "./public")
 
-	// Handlers
 	userHandler := handlers.NewUserHandler(authClient, firestoreClient)
 
-	// Routes
 	api := fiberApp.Group("/api")
 
-	// Config Endpoint
 	api.Get("/config", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"apiKey":            os.Getenv("FIREBASE_API_KEY"),
@@ -69,10 +61,9 @@ func main() {
 		})
 	})
 	
-	// Protected Routes
 	api.Use(middleware.AuthMiddleware(authClient))
 	api.Post("/login", userHandler.Login)
-	api.Post("/register", userHandler.Login) // Alias for registration
+	api.Post("/register", userHandler.Login)
 	api.Get("/me", userHandler.GetMe)
 	api.Get("/roles", userHandler.GetRoles)
 

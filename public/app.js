@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 
-// Initialize Firebase
 let app;
 let auth;
 let provider;
@@ -15,14 +14,13 @@ async function initApp() {
         auth = getAuth(app);
         provider = new GoogleAuthProvider();
 
-        // Setup Auth Listener
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 showDashboard(user);
                 syncUserWithBackend(user);
-            } else {
-                showLogin();
+                return;
             }
+            showLogin();
         });
 
         console.log("Firebase Initialized with config from backend");
@@ -32,10 +30,8 @@ async function initApp() {
     }
 }
 
-// Call init
 initApp();
 
-// UI Elements
 const authContainer = document.getElementById('auth-container');
 const loginView = document.getElementById('login-view');
 const registerView = document.getElementById('register-view');
@@ -43,13 +39,11 @@ const tabBtns = document.querySelectorAll('.tab-btn');
 
 const dashboardSection = document.getElementById('dashboard-section');
 
-// Login Inputs
 const loginEmailInput = document.getElementById('login-email');
 const loginPasswordInput = document.getElementById('login-password');
 const emailLoginBtn = document.getElementById('email-login-btn');
 const googleLoginBtn = document.getElementById('google-login-btn');
 
-// Register Inputs
 const regNameInput = document.getElementById('reg-name');
 const regEmailInput = document.getElementById('reg-email');
 const regPasswordInput = document.getElementById('reg-password');
@@ -60,9 +54,6 @@ const passwordStrength = document.getElementById('password-strength');
 const passwordHint = document.getElementById('password-hint');
 const matchHint = document.getElementById('match-hint');
 
-// ... (existing code) ...
-
-// Email/Password Sign Up
 emailSignupBtn.addEventListener('click', () => {
     const name = regNameInput.value;
     const email = regEmailInput.value;
@@ -87,10 +78,8 @@ emailSignupBtn.addEventListener('click', () => {
 
     createUserWithEmailAndPassword(auth, email, password)
         .then(async (userCredential) => {
-            // Signed in 
             const user = userCredential.user;
 
-            // Update Profile with Name
             try {
                 await updateProfile(user, {
                     displayName: name
@@ -100,10 +89,6 @@ emailSignupBtn.addEventListener('click', () => {
                 console.error("Failed to update profile name:", e);
             }
 
-            // Sync with backend, passing the selected role
-            // Note: onAuthStateChanged will also trigger sync, but without the role.
-            // We should call sync explicitly here to ensure role is set on creation.
-            // The backend handles idempotency/merging.
             await syncUserWithBackend(user, role, {});
 
             showOutput(`Account created for ${user.email} with role: ${role}`);
@@ -114,8 +99,6 @@ emailSignupBtn.addEventListener('click', () => {
         });
 });
 
-// ... (existing code) ...
-
 async function syncUserWithBackend(user, role = null, settings = null) {
     try {
         const token = await user.getIdToken();
@@ -124,7 +107,7 @@ async function syncUserWithBackend(user, role = null, settings = null) {
         if (role) body.role = role;
         if (settings) body.settings = settings;
 
-        const response = await fetch('/api/register', { // Use /register alias for clarity
+        const response = await fetch('/api/register', {
             method: 'POST',
             headers: {
                 'Authorization': 'Bearer ' + token,
@@ -134,14 +117,15 @@ async function syncUserWithBackend(user, role = null, settings = null) {
         });
         const data = await response.json();
         console.log("Backend sync response:", data);
+
         if (data.error) {
             console.error("Backend sync error:", data.error);
             showOutput("Backend sync failed: " + data.error);
-        } else {
-            // Only show output if explicit sync (to avoid noise from auto-sync)
-            if (role) {
-                showOutput(`Backend sync successful. User saved with role: ${data.role || 'default'}`);
-            }
+            return;
+        }
+
+        if (role) {
+            showOutput(`Backend sync successful. User saved with role: ${data.role || 'default'}`);
         }
     } catch (e) {
         console.error("Backend sync failed:", e);
@@ -158,15 +142,12 @@ const getDbDataBtn = document.getElementById('get-db-data-btn');
 const outputArea = document.getElementById('output-area');
 const outputText = document.getElementById('output-text');
 
-// Tab Switching
 tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
-        // Remove active class from all
         tabBtns.forEach(b => b.classList.remove('active'));
         document.querySelectorAll('.auth-view').forEach(v => v.classList.add('hidden'));
         document.querySelectorAll('.auth-view').forEach(v => v.classList.remove('active'));
 
-        // Add active to clicked
         btn.classList.add('active');
         const tabName = btn.dataset.tab;
         const view = document.getElementById(`${tabName}-view`);
@@ -175,7 +156,6 @@ tabBtns.forEach(btn => {
     });
 });
 
-// Password Validation
 function checkPasswordStrength(password) {
     let strength = 0;
     if (password.length >= 8) strength += 1;
@@ -192,11 +172,13 @@ regPasswordInput.addEventListener('input', () => {
 
     if (strength === 0) {
         passwordStrength.style.setProperty('--strength-color', 'var(--danger-color)');
-    } else if (strength === 1 || strength === 2) {
-        passwordStrength.style.setProperty('--strength-color', '#facc15'); // Yellow
-    } else {
-        passwordStrength.style.setProperty('--strength-color', '#22c55e'); // Green
+        return;
     }
+    if (strength === 1 || strength === 2) {
+        passwordStrength.style.setProperty('--strength-color', '#facc15');
+        return;
+    }
+    passwordStrength.style.setProperty('--strength-color', '#22c55e');
 });
 
 regConfirmPasswordInput.addEventListener('input', () => {
@@ -204,14 +186,13 @@ regConfirmPasswordInput.addEventListener('input', () => {
         matchHint.classList.remove('hidden');
         matchHint.classList.add('error');
         regConfirmPasswordInput.classList.add('error');
-    } else {
-        matchHint.classList.add('hidden');
-        matchHint.classList.remove('error');
-        regConfirmPasswordInput.classList.remove('error');
+        return;
     }
+    matchHint.classList.add('hidden');
+    matchHint.classList.remove('error');
+    regConfirmPasswordInput.classList.remove('error');
 });
 
-// Email/Password Login
 emailLoginBtn.addEventListener('click', () => {
     const email = loginEmailInput.value;
     const password = loginPasswordInput.value;
@@ -228,7 +209,6 @@ emailLoginBtn.addEventListener('click', () => {
         });
 });
 
-// Email/Password Sign Up
 emailSignupBtn.addEventListener('click', () => {
     const name = regNameInput.value;
     const email = regEmailInput.value;
@@ -252,10 +232,8 @@ emailSignupBtn.addEventListener('click', () => {
 
     createUserWithEmailAndPassword(auth, email, password)
         .then(async (userCredential) => {
-            // Signed in 
             const user = userCredential.user;
 
-            // Update Profile with Name
             try {
                 await updateProfile(user, {
                     displayName: name
@@ -265,10 +243,6 @@ emailSignupBtn.addEventListener('click', () => {
                 console.error("Failed to update profile name:", e);
             }
 
-            // Sync will happen automatically via onAuthStateChanged, 
-            // but the name might not be in the token claims immediately.
-            // We might want to force a token refresh or handle it in the sync.
-            // For now, let's just let the sync happen.
             showOutput(`Account created for ${user.email}`);
         })
         .catch((error) => {
@@ -339,8 +313,6 @@ getDbDataBtn.addEventListener('click', async () => {
         }
     }
 });
-
-
 
 function showDashboard(user) {
     authContainer.classList.add('hidden');

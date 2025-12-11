@@ -22,17 +22,13 @@ func NewUserHandler(auth *auth.Client, fs *firestore.Client) *UserHandler {
 	}
 }
 
-// Login handles user login/registration logic
-// In this flow, the frontend sends the ID token. We verify it and ensure the user exists in Firestore.
 func (h *UserHandler) Login(c *fiber.Ctx) error {
-	// Parse optional body for role and settings (used during registration)
 	type LoginRequest struct {
 		Role     string                 `json:"role"`
 		Settings map[string]interface{} `json:"settings"`
 	}
 	var req LoginRequest
 	if err := c.BodyParser(&req); err != nil {
-		// Ignore error, body might be empty
 	}
 
 	userToken := c.Locals("user").(*auth.Token)
@@ -41,23 +37,22 @@ func (h *UserHandler) Login(c *fiber.Ctx) error {
 	var email string
 	if e, ok := userToken.Claims["email"].(string); ok {
 		email = e
-	} else {
+	}
+	if email == "" {
 		log.Printf("Warning: No email found in token claims for UID: %s", uid)
 	}
 
-	// Check if user exists to determine if we need to set defaults
 	docRef := h.FirestoreClient.Collection("users").Doc(uid)
 	docSnap, err := docRef.Get(context.Background())
 	
 	isNewUser := false
 	if err != nil {
-		// Assume new if error (likely NotFound)
 		isNewUser = true
-	} else if !docSnap.Exists() {
+	}
+	if err == nil && !docSnap.Exists() {
 		isNewUser = true
 	}
 
-	// Prepare data to update
 	data := map[string]interface{}{
 		"uid": uid,
 	}
@@ -72,16 +67,12 @@ func (h *UserHandler) Login(c *fiber.Ctx) error {
 		data["picture"] = picture
 	}
 
-	// Apply Role and Settings only if new user
 	if isNewUser {
-		// 1. Handle Role
-		// Default role ID is "admin"
 		roleId := "admin"
 		if req.Role != "" {
 			roleId = req.Role
 		}
 
-		// Ensure the role document exists (idempotent check/create for 'admin')
 		if roleId == "admin" {
 			_, err := h.FirestoreClient.Collection("roles").Doc("admin").Set(context.Background(), map[string]interface{}{
 				"name": "Admin",
@@ -91,41 +82,32 @@ func (h *UserHandler) Login(c *fiber.Ctx) error {
 			}
 		}
 		
-		// Assign roleId to user
 		data["roleId"] = roleId
 
-		// 2. Handle Settings
-		// Create a new settings document
 		settingsData := map[string]interface{}{
-			"test": "test", // Default per requirement
+			"test": "test",
 		}
-		// Merge provided settings if any
 		if req.Settings != nil {
 			for k, v := range req.Settings {
 				settingsData[k] = v
 			}
 		}
 
-		// Create the settings doc
 		newSettingsRef, _, err := h.FirestoreClient.Collection("settings").Add(context.Background(), settingsData)
 		if err != nil {
 			log.Printf("Failed to create settings doc: %v", err)
 			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Failed to create settings"})
 		}
 
-		// Assign settingsId to user
 		data["settingsId"] = newSettingsRef.ID
-	} else {
-		// Existing user:
-		// If role is provided in body, we could update roleId.
-		if req.Role != "" {
-			data["roleId"] = req.Role
-		}
+	}
+
+	if !isNewUser && req.Role != "" {
+		data["roleId"] = req.Role
 	}
 
 	log.Printf("Attempting to save user data for UID %s (New: %v): %+v", uid, isNewUser, data)
 
-	// Just Upsert (Set with Merge) to ensure latest data
 	_, err = docRef.Set(context.Background(), data, firestore.MergeAll)
 
 	if err != nil {
@@ -141,7 +123,6 @@ func (h *UserHandler) Login(c *fiber.Ctx) error {
 	})
 }
 
-// GetMe returns the current user's profile from Firestore, including resolved Role and Settings
 func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 	userToken := c.Locals("user").(*auth.Token)
 	uid := userToken.UID
@@ -153,7 +134,6 @@ func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 
 	userData := doc.Data()
 
-	// Resolve Role
 	if roleId, ok := userData["roleId"].(string); ok {
 		roleDoc, err := h.FirestoreClient.Collection("roles").Doc(roleId).Get(context.Background())
 		if err == nil {
@@ -163,7 +143,6 @@ func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 		}
 	}
 
-	// Resolve Settings
 	if settingsId, ok := userData["settingsId"].(string); ok {
 		settingsDoc, err := h.FirestoreClient.Collection("settings").Doc(settingsId).Get(context.Background())
 		if err == nil {
@@ -176,7 +155,6 @@ func (h *UserHandler) GetMe(c *fiber.Ctx) error {
 	return c.JSON(userData)
 }
 
-// GetRoles returns a list of all available roles
 func (h *UserHandler) GetRoles(c *fiber.Ctx) error {
 	iter := h.FirestoreClient.Collection("roles").Documents(context.Background())
 	var roles []map[string]interface{}
