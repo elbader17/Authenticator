@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Authenticator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <header>
+                <h1>Authenticator</h1>
+                <p>Secure & Seamless Access</p>
+            </header>
+
+            <!-- Auth Container -->
+            <div id="auth-container">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button class="tab-btn active" data-tab="login">Login</button>
+                    <button class="tab-btn" data-tab="register">Register</button>
+                </div>
+
+                <!-- Login Form -->
+                <div id="login-view" class="auth-view active">
+                    <div class="input-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" placeholder="name@example.com" />
+                    </div>
+                    <div class="input-group">
+                        <label for="login-password">Password</label>
+                        <input type="password" id="login-password" placeholder="••••••••" />
+                    </div>
+
+                    <button id="email-login-btn" class="btn btn-primary">Sign In</button>
+
+                    <div class="divider">
+                        <span>OR</span>
+                    </div>
+
+                    <button id="google-login-btn" class="btn btn-google">
+                        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google G">
+                        Sign in with Google
+                    </button>
+                </div>
+
+                <!-- Register Form -->
+                <div id="register-view" class="auth-view hidden">
+                    <div class="input-group">
+                        <label for="reg-name">Full Name</label>
+                        <input type="text" id="reg-name" placeholder="John Doe" />
+                    </div>
+                    <div class="input-group">
+                        <label for="reg-email">Email</label>
+                        <input type="email" id="reg-email" placeholder="name@example.com" />
+                    </div>
+                    <div class="input-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" placeholder="••••••••" />
+                        <div id="password-strength" class="strength-meter"></div>
+                        <p id="password-hint" class="input-hint">At least 8 chars, 1 number, 1 special char.</p>
+                    </div>
+                    <div class="input-group">
+                        <label for="reg-confirm-password">Confirm Password</label>
+                        <input type="password" id="reg-confirm-password" placeholder="••••••••" />
+                        <p id="match-hint" class="input-hint hidden">Passwords do not match</p>
+                    </div>
+
+                    <div class="input-group">
+                        <label for="reg-role">Role</label>
+                        <select id="reg-role">
+                            <option value="admin">Admin (Default)</option>
+                            <option value="user">User</option>
+                            <option value="editor">Editor</option>
+                        </select>
+                    </div>
+
+                    <button id="email-signup-btn" class="btn btn-primary">Create Account</button>
+                </div>
+            </div>
+
+            <div id="dashboard-section" class="hidden">
+                <div class="user-profile">
+                    <img id="user-photo" src="" alt="Profile Photo">
+                    <h2 id="user-name"></h2>
+                    <p id="user-email"></p>
+                </div>
+
+                <div class="actions">
+                    <button id="get-token-btn" class="btn btn-secondary">Get ID Token</button>
+                    <button id="refresh-token-btn" class="btn btn-secondary">Refresh Token</button>
+                    <button id="get-db-data-btn" class="btn btn-primary">Get User Data (DB)</button>
+                    <button id="logout-btn" class="btn btn-danger">Sign Out</button>
+                </div>
+
+                <div id="output-area" class="output-box hidden">
+                    <h3>Output:</h3>
+                    <pre id="output-text"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script type="module" src="app.js"></script>
+</body>
+
+</html>

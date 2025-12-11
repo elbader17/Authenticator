@@ -1,0 +1,16 @@
+# Binaries
+authenticator
+main
+
+# Environment
+.env
+
+# Keys
+serviceAccountKey.json
+
+# Dependencies
+node_modules
+go.sum
+
+# OS
+.DS_Store
