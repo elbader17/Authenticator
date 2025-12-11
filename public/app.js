@@ -54,50 +54,7 @@ const passwordStrength = document.getElementById('password-strength');
 const passwordHint = document.getElementById('password-hint');
 const matchHint = document.getElementById('match-hint');
 
-emailSignupBtn.addEventListener('click', () => {
-    const name = regNameInput.value;
-    const email = regEmailInput.value;
-    const password = regPasswordInput.value;
-    const confirmPassword = regConfirmPasswordInput.value;
-    const role = regRoleInput.value;
 
-    if (!email || !password || !name) {
-        showOutput("Please fill in all fields");
-        return;
-    }
-
-    if (password !== confirmPassword) {
-        showOutput("Passwords do not match");
-        return;
-    }
-
-    if (checkPasswordStrength(password) < 3) {
-        showOutput("Password is too weak. Must be at least 8 chars, include a number and a special character.");
-        return;
-    }
-
-    createUserWithEmailAndPassword(auth, email, password)
-        .then(async (userCredential) => {
-            const user = userCredential.user;
-
-            try {
-                await updateProfile(user, {
-                    displayName: name
-                });
-                console.log("Profile updated with name:", name);
-            } catch (e) {
-                console.error("Failed to update profile name:", e);
-            }
-
-            await syncUserWithBackend(user, role, {});
-
-            showOutput(`Account created for ${user.email} with role: ${role}`);
-        })
-        .catch((error) => {
-            console.error("Registration failed:", error);
-            showOutput(`Registration failed: ${error.code} - ${error.message}`);
-        });
-});
 
 async function syncUserWithBackend(user, role = null, settings = null) {
     try {
@@ -247,6 +204,10 @@ emailSignupBtn.addEventListener('click', () => {
         })
         .catch((error) => {
             console.error("Registration failed:", error);
+            if (error.code === 'auth/email-already-in-use') {
+                showModal("This email address is already in use by another account.");
+                return;
+            }
             showOutput(`Registration failed: ${error.code} - ${error.message}`);
         });
 });
@@ -335,3 +296,28 @@ function showOutput(text) {
     outputArea.classList.remove('hidden');
     outputText.textContent = text;
 }
+
+const errorModal = document.getElementById('error-modal');
+const modalMessage = document.getElementById('modal-message');
+const closeModalBtn = document.querySelector('.close-modal');
+const modalOkBtn = document.getElementById('modal-ok-btn');
+
+function showModal(message) {
+    modalMessage.textContent = message;
+    errorModal.classList.remove('hidden');
+}
+
+function hideModal() {
+    errorModal.classList.add('hidden');
+}
+
+closeModalBtn.addEventListener('click', hideModal);
+modalOkBtn.addEventListener('click', hideModal);
+window.addEventListener('click', (e) => {
+    if (e.target === errorModal) {
+        hideModal();
+    }
+});
+
+
+
