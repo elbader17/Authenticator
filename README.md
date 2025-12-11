@@ -1,4 +1,4 @@
-# Runik Authenticator
+# Authenticator
 
 A complete authentication system using Go (Fiber) backend and Firebase Auth (Frontend + Admin SDK).
 
